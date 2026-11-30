@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+<rect width="1200" height="630" fill="#16181b"/>
+<rect x="80" y="86" width="44" height="44" fill="#ffd100"/>
+<text x="148" y="126" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="46" fill="#ffffff">Scioperi <tspan fill="#ffd100">in Italia</tspan></text>
+<rect x="0" y="210" width="1200" height="250" fill="#ffd100"/>
+<rect x="0" y="206" width="1200" height="8" fill="#16181b"/>
+<rect x="0" y="456" width="1200" height="8" fill="#16181b"/>
+<text x="80" y="298" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="40" letter-spacing="3" fill="#16181b">OGGI · DOMANI · PROSSIME DATE</text>
+<text x="80" y="398" font-family="Helvetica Neue, Arial, sans-serif" font-weight="700" font-size="76" fill="#16181b">C'è sciopero oggi?</text>
+<text x="80" y="548" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" fill="#e9e7e1">Treni, bus, metro, aerei e traghetti, città per città</text>
+<text x="80" y="592" font-family="Helvetica Neue, Arial, sans-serif" font-size="26" fill="#a8acb2">scioperi.sillapps.com · elenco ufficiale del Ministero</text>
+</svg>

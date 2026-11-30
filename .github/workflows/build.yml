@@ -1,0 +1,57 @@
+# Hourly: read the MIT strike list, update the archive, publish the site.
+# Public repository: Actions minutes are free. About 1 minute per run.
+name: build
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # Exits 1 only when the list has not been read for more than 48 hours:
+      # the pages are still published (they say so), then the job fails.
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: python3 build.py
+
+      - name: Commit the archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if ! git diff --cached --quiet; then
+            git commit -q -m "data: $(TZ=Europe/Rome date '+%Y-%m-%d %H:%M')"
+            git pull -q --rebase && git push -q
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Fail when the list is too old
+        if: steps.build.outcome == 'failure'
+        run: |
+          echo "The MIT list has not been read for more than 48 hours (see the Build step)."
+          exit 1
