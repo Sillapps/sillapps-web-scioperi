@@ -335,9 +335,9 @@ def home(ctx: Ctx, cities, sectors, operators, months) -> Page:
         body.append(f'<h2>Oggi, {e(m.long_date(today))}</h2>{strike_list(t, today, ctx.pages, show_date=False)}')
     if tm:
         body.append(f'<h2>Domani, {e(m.long_date(tomorrow))}</h2>{strike_list(tm, today, ctx.pages, show_date=False)}')
-    body.append(ad_slot("home-top"))
     body.append(f'<h2>Nei prossimi {UPCOMING_DAYS} giorni</h2>')
     body.append("".join(days_html) if days_html else f'<p>Nessuno sciopero in elenco fino a {e(m.long_date(horizon))}.</p>')
+    body.append(ad_slot("home-top"))
     if later:
         nxt = [(date_slug(d), m.long_date(d, year=True).capitalize(), count_label(sum(1 for r in later if m.d(r) == d), "sciopero", "scioperi"))
                for d in sorted({m.d(r) for r in later})]
@@ -345,7 +345,6 @@ def home(ctx: Ctx, cities, sectors, operators, months) -> Page:
     body.append(links_block("Sciopero nella tua città", [(f"/sciopero-{c.slug}/", f"Sciopero {c.name}", city_next(ctx, c)) for c in cities]))
     body.append(links_block("Per tipo di trasporto", [(f"/{s.slug}/", s.title, "") for s in sectors]))
     body.append(links_block("Per mese", [(month_slug(mo), f"Scioperi {m.MONTHS[mo.month - 1]} {mo.year}", "") for mo in months]))
-    body.append(ad_slot("home-bottom"))
     verdict = f"{count_label(n_today, 'sciopero', 'scioperi')} dei trasporti in elenco" if n_today else "nessuno sciopero dei trasporti in elenco"
     if ctx.unsure:
         verdict = "controlla l'elenco ufficiale del Ministero"
@@ -401,13 +400,13 @@ def city_page(ctx: Ctx, c: m.City, cities) -> Page:
     body.append(months_chart(ctx, own, f"Scioperi locali e regionali a {c.name} per mese"))
     body.append(history_table(hist, today) if hist else "<p>Nessuno sciopero passato registrato.</p>")
     body.append(archive_note())
+    body.append(ad_slot("city-bottom"))
     if up_nat:
         body.append(f'<h2>Scioperi nazionali dei prossimi {NATIONAL_ON_CITY_DAYS} giorni</h2><p class="lead">Valgono anche a {e(c.name)}.</p>'
                     + strike_list(up_nat, today, ctx.pages))
     body.append(ics_link(f"/calendario/{c.slug}.ics", f"di {c.name}"))
     near = [x for x in cities if x.slug != c.slug and x.region == c.region] + [x for x in cities if x.slug != c.slug and x.region != c.region and x.big]
     body.append(links_block("Altre città", [(f"/sciopero-{x.slug}/", x.name, "") for x in near[:12]]))
-    body.append(ad_slot("city-bottom"))
     n_today = sum(1 for r in t if m.active(r))
     verdict = f"{count_label(n_today, 'sciopero', 'scioperi')} in elenco" if n_today else "nessuno sciopero in elenco"
     ops_names = ", ".join(o.name.replace(f" {c.name}", "") for o in local_ops if o.sector == "mezzi" or o.slug == "trenord")
@@ -454,6 +453,7 @@ def operator_page(ctx: Ctx, o: m.Operator, operators) -> Page:
     body.append(months_chart(ctx, direct, f"Scioperi del personale {o.name} per mese"))
     body.append(history_table(hist, today) if hist else "<p>Nessuno sciopero passato registrato.</p>")
     body.append(archive_note())
+    body.append(ad_slot("operator-bottom"))
     rel = []
     if city and f"/sciopero-{city.slug}/" in ctx.pages:
         rel.append((f"/sciopero-{city.slug}/", f"Sciopero {city.name}", ""))
@@ -461,7 +461,6 @@ def operator_page(ctx: Ctx, o: m.Operator, operators) -> Page:
         rel.append((f"/{sec.slug}/", sec.title, ""))
     rel += [(f"/sciopero-{x.slug}/", f"Sciopero {x.name}", "") for x in operators if x.slug != o.slug and x.sector == o.sector][:8]
     body.append(links_block("Vedi anche", rel))
-    body.append(ad_slot("operator-bottom"))
     nxt = [r for r in up_d + up_g if m.active(r) and m.d(r) >= today]
     nxt = sorted(nxt, key=lambda r: r["start"])
     nxt_txt = f"Prossimo sciopero: {m.long_date(m.d(nxt[0]))}." if nxt else "Nessuno sciopero in elenco per ora."
@@ -493,15 +492,15 @@ def sector_page(ctx: Ctx, s: m.Sector, sectors, operators) -> Page:
     f = fasce.BY_SECTOR.get(s.key)
     if f:
         body.append("<h2>Fasce di garanzia</h2>" + fasce_box(f, f"{s.label}: servizi garantiti"))
+    body.append(ics_link(f"/calendario/{s.key}.ics", s.noun))
     hist = past(ctx, direct)
     body.append(f"<h2>Storico degli scioperi {e(s.noun)}</h2>")
     body.append(months_chart(ctx, direct, f"Scioperi {s.noun} per mese"))
     body.append(history_table(hist, today) if hist else "<p>Nessuno sciopero passato registrato.</p>")
     body.append(archive_note())
-    body.append(ics_link(f"/calendario/{s.key}.ics", s.noun))
+    body.append(ad_slot("sector-bottom"))
     body.append(links_block("Aziende", [(f"/sciopero-{o.slug}/", f"Sciopero {o.name}", "") for o in operators if o.sector == s.key]))
     body.append(links_block("Altri trasporti", [(f"/{x.slug}/", x.title, "") for x in sectors if x.key != s.key]))
-    body.append(ad_slot("sector-bottom"))
     nxt = sorted([r for r in up_d + up_g if m.active(r) and m.d(r) >= today], key=lambda r: r["start"])
     nxt_txt = f"Prossimo: {m.long_date(m.d(nxt[0]), year=True)}." if nxt else "Nessuno sciopero in elenco per ora."
     month = m.MONTHS[(nxt[0] and m.d(nxt[0]).month or today.month) - 1] if nxt else m.MONTHS[today.month - 1]
@@ -576,7 +575,6 @@ def day_page(ctx: Ctx, day: dt.date, days: list[dt.date], cities) -> Page:
     if month_slug(mo) in ctx.pages:
         nav.append((month_slug(mo), f"Scioperi {m.MONTHS[day.month - 1]} {day.year}", "tutto il mese"))
     body.append(links_block("Altre date", nav))
-    body.append(ad_slot("day-bottom"))
     name = f"{day.day} {m.MONTHS[day.month - 1]} {day.year}"
     hours = []
     for r in act:
@@ -636,7 +634,7 @@ def month_page(ctx: Ctx, month: dt.date, months: list[dt.date]) -> Page:
             f"{f', di cui {len(nat)} nazionali' if nat else ''}. Per settore: {sec_txt}.")
     if future or current:
         lead += " Altri scioperi possono essere annunciati nelle prossime settimane."
-    body = [updated_line(ctx), f'<p class="board-answer month-lead">{e(lead)}</p>', calendar(ctx, month, recs), app_line(), ad_slot("month-top")]
+    body = [updated_line(ctx), f'<p class="board-answer month-lead">{e(lead)}</p>', calendar(ctx, month, recs), app_line()]
     body.append(f"<h2>Tutti gli scioperi di {e(name)}</h2>")
     for day in sorted({m.d(r) for r in recs}):
         drs = [r for r in recs if m.d(r) == day]
@@ -644,6 +642,7 @@ def month_page(ctx: Ctx, month: dt.date, months: list[dt.date]) -> Page:
         head = f'<a href="{link}">{e(m.long_date(day).capitalize())}</a>' if link in ctx.pages else e(m.long_date(day).capitalize())
         body.append(f'<h3 class="dayhead" id="g{day:%Y%m%d}">{head} <span>{e(count_label(len(drs), "sciopero", "scioperi"))}</span></h3>'
                     + strike_list(drs, today, ctx.pages, show_date=False))
+    body.append(ad_slot("month-top"))
     i = months.index(month)
     nav = []
     if i > 0:
@@ -653,7 +652,6 @@ def month_page(ctx: Ctx, month: dt.date, months: list[dt.date]) -> Page:
         n = months[i + 1]
         nav.append((month_slug(n), f"Scioperi {m.MONTHS[n.month - 1]} {n.year}", "mese successivo"))
     body.append(links_block("Altri mesi", nav))
-    body.append(ad_slot("month-bottom"))
     return page(ctx, month_slug(month), "mese",
                 title=f"Scioperi {name}: calendario di treni, bus e aerei",
                 description=f"{count_label(len(act), 'sciopero', 'scioperi')} dei trasporti a {name}{f', {len(nat)} nazionali' if nat else ''}. Calendario giorno per giorno con orari e città.",

@@ -164,7 +164,7 @@ def build_site(records: list[dict], checked: dt.datetime, list_date: dt.date | N
     (out_dir / "sitemap.xml").write_text(feeds.sitemap(entries))
     (out_dir / ".nojekyll").write_text("")
     if render.ADS_ENABLED and render.ADS_TXT:
-        (out_dir / "ads.txt").write_text(render.ADS_TXT)
+        (out_dir / "ads.txt").write_text(render.ADS_TXT)  # exactly the AdSense seller line
     kinds = {}
     for pg in out:
         kinds[pg.kind] = kinds.get(pg.kind, 0) + 1

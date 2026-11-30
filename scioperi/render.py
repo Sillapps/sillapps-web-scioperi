@@ -17,14 +17,20 @@ PLAY_URL = "https://play.google.com/store/apps/details?id=com.sillapps.scioperi&
 APP_STORE_URL = "https://apps.apple.com/it/app/id6822546328"
 UPDATED = "<!--UPDATED-->"   # replaced after the content hash (see build.py)
 
-# --- Advertising: the only place to change when AdSense is activated --------
-# 1. ADS_ENABLED = True; 2. paste the AdSense <script> in ADS_HEAD;
-# 3. fill ADS_SLOT_CODE with the <ins> code (gets the slot name);
-# 4. add ads.txt (ADS_TXT) and a consent banner (see README).
-ADS_ENABLED = False
-ADS_HEAD = ""
-ADS_SLOT_CODE = ""   # e.g. '<ins class="adsbygoogle" data-ad-slot="{slot}"></ins>'
-ADS_TXT = ""
+# --- Advertising: the only place for AdSense (active since 2026-11-30) ----------
+# Publisher ca-pub-9295141541441834, responsive ad unit 9361932696. Consent is
+# Google's certified GDPR message (set up in AdSense, loaded by the same script);
+# the footer link "Gestisci i cookie" reopens it. ADS_ENABLED = False removes
+# the script, the slots (hidden) and ads.txt.
+ADS_ENABLED = True
+ADS_CLIENT = "ca-pub-9295141541441834"
+ADS_SCRIPT_HOST = "https://pagead2.googlesyndication.com"
+ADS_HEAD = (f'<script async src="{ADS_SCRIPT_HOST}/pagead/js/adsbygoogle.js?client={ADS_CLIENT}" crossorigin="anonymous"></script>\n')
+ADS_SLOT_CODE = (f'<ins class="adsbygoogle" style="display:block" data-ad-client="{ADS_CLIENT}" data-ad-slot="9361932696" '
+                 'data-ad-format="auto" data-full-width-responsive="true"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script>')
+ADS_TXT = "google.com, pub-9295141541441834, DIRECT, f08c47fec0942fa0\n"
+COOKIE_JS = ("window.googlefc = window.googlefc || {}; googlefc.callbackQueue = googlefc.callbackQueue || []; "
+             "googlefc.callbackQueue.push(googlefc.showRevocationMessage);")
 
 MONTH_ABBR = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"]
 DAY_ABBR = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
@@ -36,8 +42,11 @@ def e(s) -> str:
 
 
 def ad_slot(name: str) -> str:
-    inner = ADS_SLOT_CODE.format(slot=name) if ADS_ENABLED else ""
-    return f'<div class="ad-slot" data-slot="{e(name)}">{inner}</div>'
+    """At most two per page, never next to a link block: the slot keeps its
+    height (no layout shift) and says it is an ad."""
+    if not ADS_ENABLED:
+        return f'<div class="ad-slot" data-slot="{e(name)}"></div>'
+    return f'<aside class="ad-slot" data-slot="{e(name)}" aria-label="Pubblicità"><p class="ad-label">Pubblicità</p><div class="ad-box">{ADS_SLOT_CODE}</div></aside>'
 
 
 def tile(day: dt.date, end: dt.date | None = None) -> str:
@@ -169,6 +178,7 @@ def layout(*, path: str, title: str, description: str, h1: str, body: str, crumb
     robots = '<meta name="robots" content="noindex">' if noindex else ""
     canonical = f'<link rel="canonical" href="{SITE}{path}">' if not noindex else ""
     stale = ctx.stale_notice()
+    cookie_button = f'<button type="button" class="linkbtn" onclick="{e(COOKIE_JS)}">Gestisci i cookie</button>' if ADS_ENABLED else ""
     return f"""<!doctype html>
 <html lang="it">
 <head>
@@ -203,7 +213,7 @@ def layout(*, path: str, title: str, description: str, h1: str, body: str, crumb
 <footer class="foot"><div class="wrap">
 <p><strong>Sito indipendente, non ufficiale. Controlla sempre con l'azienda di trasporto.</strong></p>
 <p>Fonte: Ministero delle Infrastrutture e dei Trasporti (<a href="{MIT_LIST}">scioperi.mit.gov.it</a>), <a href="{LICENCE_URL}">licenza CC BY 3.0 IT</a> (<a href="{MIT_NOTES}">note legali del MIT</a>). Dati rielaborati da Sillapps. Aggiornato il {UPDATED}.</p>
-<p class="links"><a href="/note-legali/">Note legali</a><a href="/privacy/">Privacy</a><a href="/dati/">Dati aperti</a><a href="mailto:contact@sillapps.com">contact@sillapps.com</a><a href="https://sillapps.com/">Un sito Sillapps</a></p>
+<p class="links"><a href="/note-legali/">Note legali</a><a href="/privacy/">Privacy</a>{cookie_button}<a href="/dati/">Dati aperti</a><a href="mailto:contact@sillapps.com">contact@sillapps.com</a><a href="https://sillapps.com/">Un sito Sillapps</a></p>
 </div></footer>
 <script>(function(){{try{{var p={{}};new Intl.DateTimeFormat("en-CA",{{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}}).formatToParts(new Date()).forEach(function(x){{p[x.type]=x.value}});if(p.year+"-"+p.month+"-"+p.day>document.querySelector("main").getAttribute("data-day"))document.getElementById("old").hidden=false}}catch(e){{}}}})();</script>
 </body>

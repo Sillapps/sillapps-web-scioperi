@@ -203,8 +203,37 @@ class SiteTest(unittest.TestCase):
         for p, text in self.html.items():
             self.assertLess(len(text.encode()), 80_000, p)
         self.assertLess((self.out / "assets" / "style.css").stat().st_size, 20_000)
-        for text in self.html.values():
-            self.assertNotRegex(text, r'<script[^>]+src=|<link[^>]+href="https?://(?!scioperi\.sillapps\.com)[^"]+"[^>]*rel="stylesheet"|fonts\.googleapis')
+        # The AdSense script is the only third-party resource allowed.
+        for p, text in self.html.items():
+            for src in re.findall(r'<script[^>]+src="([^"]+)"', text):
+                self.assertTrue(src.startswith("https://pagead2.googlesyndication.com/"), f"{p}: {src}")
+            for href in re.findall(r'<link[^>]+href="(https?://[^"]+)"', text):
+                self.assertTrue(href.startswith("https://scioperi.sillapps.com/"), f"{p}: {href}")
+            self.assertNotIn("fonts.googleapis", text, p)
+
+    def test_ads(self):
+        head_script = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9295141541441834" crossorigin="anonymous"></script>'
+        for p, text in self.html.items():
+            self.assertEqual(text.count(head_script), 1, p)
+            self.assertLess(text.index(head_script), text.index("</head>"), p)
+            self.assertLessEqual(text.count('class="ad-slot"'), 2, p)
+            self.assertEqual(text.count('class="ad-slot"'), text.count('data-ad-slot="9361932696"'), p)
+            # Never right after the app links.
+            self.assertNotRegex(text, r'class="app">.*?</p>\s*<aside class="ad-slot"', p)
+        self.assertGreater(sum(t.count('data-ad-slot="9361932696"') for t in self.html.values()), 50)
+
+    def test_ads_txt(self):
+        self.assertEqual((self.out / "ads.txt").read_text(), "google.com, pub-9295141541441834, DIRECT, f08c47fec0942fa0\n")
+
+    def test_cookie_choice_link(self):
+        for p, text in self.html.items():
+            self.assertIn('<button type="button" class="linkbtn" onclick="', text, p)
+            self.assertIn(">Gestisci i cookie</button>", text, p)
+            self.assertIn("googlefc.callbackQueue.push(googlefc.showRevocationMessage)", text, p)
+        privacy = (self.out / "privacy" / "index.html").read_text()
+        self.assertIn("https://policies.google.com/technologies/partner-sites", privacy)
+        self.assertIn("art. 6, paragrafo 1, lettera a", privacy)
+        self.assertNotIn("non usa cookie", privacy)
 
     def test_unsure_when_list_is_old(self):
         with tempfile.TemporaryDirectory() as d:

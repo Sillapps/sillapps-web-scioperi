@@ -38,8 +38,15 @@ def privacy(ctx: Ctx) -> Page:
     body = f"""
 <p>Ultimo aggiornamento: 30 novembre 2026.</p>
 <h2>In breve</h2>
-<p>Questo sito non usa cookie, non usa strumenti di analisi o di tracciamento, non carica risorse da altri siti e non raccoglie dati personali.
-Non ci sono moduli né account.</p>
+<p>Il sito mostra annunci pubblicitari di Google AdSense. Il sito in sé non raccoglie dati personali, non ha moduli né account
+e non usa altri strumenti di analisi o di tracciamento.</p>
+<h2>Annunci di Google AdSense</h2>
+<p>Google e i suoi partner possono salvare e leggere cookie o altri identificatori sul tuo dispositivo per mostrare gli annunci e misurarne i risultati.
+Gli annunci sono personalizzati solo se lo accetti nel messaggio di Google che compare alla prima visita.
+Base giuridica: il tuo consenso (art. 6, paragrafo 1, lettera a, del Regolamento UE 2016/679, GDPR).</p>
+<p>Puoi cambiare o ritirare la tua scelta quando vuoi con il link «Gestisci i cookie» in fondo a ogni pagina.</p>
+<p>Come Google usa i dati raccolti sui siti dei suoi partner:
+<a href="https://policies.google.com/technologies/partner-sites">policies.google.com/technologies/partner-sites</a>.</p>
 <h2>Hosting</h2>
 <p>Il sito è ospitato da GitHub Pages (GitHub Inc.). Per la sicurezza del servizio GitHub registra l'indirizzo IP dei visitatori nei suoi log tecnici.
 Sillapps non ha accesso a questi dati. Vedi l'<a href="https://docs.github.com/it/site-policy/privacy-policies/github-general-privacy-statement">informativa di GitHub</a>.</p>
@@ -53,8 +60,9 @@ Il calendario (.ics) si scarica da questo sito: il tuo calendario lo rilegge di 
 CNIL, 3 Place de Fontenoy, TSA 80715, 75334 Paris Cedex 07, Francia, <a href="https://www.cnil.fr">www.cnil.fr</a>,
 oppure al Garante per la protezione dei dati personali in Italia.</p>
 """
-    return page(ctx, "/privacy/", "legale", title="Privacy", description="Il sito Scioperi in Italia non usa cookie né tracciamento e non raccoglie dati personali.",
-                h1="Privacy", body=body, crumbs=[("Scioperi", "/"), ("Privacy", "/privacy/")])
+    return page(ctx, "/privacy/", "legale", title="Privacy e cookie",
+                description="Il sito mostra annunci Google AdSense, personalizzati solo con il tuo consenso. Il sito non raccoglie dati personali.",
+                h1="Privacy e cookie", body=body, crumbs=[("Scioperi", "/"), ("Privacy", "/privacy/")])
 
 
 def open_data(ctx: Ctx, n: int) -> Page:

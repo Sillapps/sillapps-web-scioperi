@@ -2,7 +2,7 @@
 
 Site statique en italien sur les grèves des transports en Italie : aujourd'hui, demain, les 14 prochains jours, puis une page par ville, par entreprise, par secteur, par date de grève et par mois. Il répond d'abord à « c'è sciopero oggi ? », tout en haut de la page, sur mobile.
 
-Généré par `build.py` (Python 3.9+, bibliothèque standard seulement) dans `_site/`, publié par GitHub Pages toutes les heures.
+Généré par `build.py` (Python 3.9+, bibliothèque standard seulement) dans `_site/`, publié par GitHub Pages toutes les heures. Annonces Google AdSense avec le message de consentement de Google.
 
 ## Sources et licences
 
@@ -59,7 +59,7 @@ python3 -m unittest                    # tests
 python3 -m http.server 8781 --bind 127.0.0.1 -d _site   # aperçu
 ```
 
-Les tests couvrent le parsing (échantillon réel du 30/11/2026 dans `tests/fixtures/`), l'archive (révoquée, retirée, confirmée), les heures par secteur, les lieux et entreprises, les seuils, l'absence de tirets cadratins et demi-cadratins dans tout le généré, l'attribution sur chaque page, le sitemap, les liens internes, les budgets (HTML < 80 Ko, CSS < 20 Ko, aucune ressource externe).
+Les tests couvrent le parsing (échantillon réel du 30/11/2026 dans `tests/fixtures/`), l'archive (révoquée, retirée, confirmée), les heures par secteur, les lieux et entreprises, les seuils, l'absence de tirets cadratins et demi-cadratins dans tout le généré, l'attribution sur chaque page, le sitemap, les liens internes, les budgets (HTML < 80 Ko, CSS < 20 Ko, aucune ressource externe sauf le script AdSense), `ads.txt`, les emplacements d'annonces et le bouton « Gestisci i cookie ».
 
 ## Si une source tombe
 
@@ -69,14 +69,14 @@ Les tests couvrent le parsing (échantillon réel du 30/11/2026 dans `tests/fixt
 - Après 48 h : le workflow publie quand même ces pages, puis échoue (e-mail de GitHub).
 - Une page publiée et non reconstruite le lendemain s'auto-signale en JavaScript (« Questa pagina è di … »).
 
-## Publicité (AdSense, pas encore actif)
+## Publicité (AdSense, actif depuis le 30/11/2026)
 
-Emplacements réservés mais vides et masqués : 2 par page (`<div class="ad-slot" data-slot="…">`, hauteur minimale 280 px pour éviter tout décalage). Tout se règle dans `scioperi/render.py` :
-
-1. `ADS_ENABLED = True`, le script AdSense dans `ADS_HEAD`, le code `<ins>` dans `ADS_SLOT_CODE` (reçoit `{slot}`), la ligne du vendeur dans `ADS_TXT` (écrit `/ads.txt`).
-2. Ajouter une plateforme de consentement certifiée Google (CMP, TCF v2.2) : obligatoire dans l'UE pour les annonces personnalisées.
-3. Réécrire `/privacy/` (cookies et traceurs Google, finalités, base légale, durée, droit d'opposition) et la phrase « non usa cookie » des pages légales.
-4. Vérifier que les budgets des tests (pas de script externe) sont adaptés en conséquence.
+- Éditeur `ca-pub-9295141541441834`, bloc d'annonces responsive `9361932696`. Tout est dans `scioperi/render.py` (`ADS_ENABLED`, `ADS_HEAD`, `ADS_SLOT_CODE`, `ADS_TXT`) : `ADS_ENABLED = False` retire le script, vide les emplacements et supprime `ads.txt`.
+- Le script `adsbygoogle.js` est chargé une fois dans le `<head>` de chaque page. C'est la seule ressource tierce du site (les tests refusent toute autre).
+- Emplacements : 2 au plus par page, mention « Pubblicità » au-dessus, hauteur réservée de 280 px (pas de décalage), écart de 44 px. Jamais juste après les liens vers l'app ni collés à une liste de liens : accueil et pages date et mois 1 emplacement (après la liste des grèves) ; ville, entreprise et secteur 2 (après la liste des grèves, puis après l'historique).
+- `/ads.txt` : `google.com, pub-9295141541441834, DIRECT, f08c47fec0942fa0`.
+- Consentement : message RGPD certifié de Google, configuré dans AdSense et chargé par le même script. Pas de bandeau maison. Le bouton « Gestisci i cookie » du pied de page rouvre le choix (`googlefc.showRevocationMessage`).
+- `/privacy/` explique AdSense, les cookies de Google et de ses partenaires, la base légale (consentement, art. 6.1.a RGPD), le retrait du choix et le lien https://policies.google.com/technologies/partner-sites.
 
 ## Maintenance mensuelle (10 minutes)
 

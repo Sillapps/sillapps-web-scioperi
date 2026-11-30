@@ -115,7 +115,11 @@ tr.off td{color:var(--soft)}
 .links h2 a{text-decoration:none}
 .ics{font-size:.92rem;margin:18px 0}
 .ics a{font-weight:600}
-.ad-slot{min-height:280px;margin:24px 0}
+.ad-slot{margin:44px 0;padding:0;clear:both}
+.ad-label{margin:0 0 6px;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--soft)}
+.ad-box{min-height:280px}
+.linkbtn{background:none;border:0;padding:11px 0;margin:0;font:inherit;color:#fff;text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:44px}
+.linkbtn:focus-visible,.foot a:focus-visible{outline:2px solid #ffd100;outline-offset:2px}
 .foot{margin-top:48px;background:#16181b;color:#d8d6d0;font-size:.86rem;padding:20px 0 28px}
 .foot a{color:#fff}
 .foot .links{display:flex;flex-wrap:wrap;gap:0 18px}
