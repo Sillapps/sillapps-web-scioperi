@@ -105,7 +105,7 @@ def build_site(records: list[dict], checked: dt.datetime, list_date: dt.date | N
 
     cities, operators, sectors = P.city_pages(ctx), P.operator_pages(ctx), P.sector_pages(ctx)
     days, months = P.notable_days(ctx), P.month_pages(ctx)
-    ctx.pages = ({"/", "/citta/", "/aziende/", "/archivio/"} | {f"/sciopero-{c.slug}/" for c in cities}
+    ctx.pages = ({"/", "/citta/", "/aziende/", "/archivio/", static_pages.GUIDE_PATH, static_pages.ABOUT_PATH} | {f"/sciopero-{c.slug}/" for c in cities}
                  | {f"/sciopero-{o.slug}/" for o in operators} | {f"/{s.slug}/" for s in sectors}
                  | {P.date_slug(d) for d in days} | {P.month_slug(mo) for mo in months})
 
@@ -116,6 +116,7 @@ def build_site(records: list[dict], checked: dt.datetime, list_date: dt.date | N
     out += [P.sector_page(ctx, s, sectors, operators) for s in sectors]
     out += [P.day_page(ctx, d, days, cities) for d in days]
     out += [P.month_page(ctx, mo, months) for mo in months]
+    out += [static_pages.guide(ctx), static_pages.about(ctx, len(records))]
     out += [static_pages.legal(ctx), static_pages.privacy(ctx), static_pages.open_data(ctx, len(records)), static_pages.not_found(ctx)]
 
     if out_dir.exists():

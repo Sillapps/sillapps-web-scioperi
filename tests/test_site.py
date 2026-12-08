@@ -48,6 +48,19 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(first["notes"], "ADESIONE OO.SS. AL-COBAS, LMO, ORSA E USB LAVORO PRIVATO")
         self.assertTrue(all(s["category"] and s["modality"] for s in strikes))
 
+    def test_entities_become_plain_text(self):
+        # The feed's description is XML-escaped HTML: an apostrophe written as an
+        # entity arrives as "&#x27;" after the XML parser, or "&amp;#x27;" twice.
+        item = ("<item><title>Data inizio: 01/02/2027</title><guid>1</guid><description>Modalita: 4 ORE CON MODALITA&amp;#x27; TERRITORIALI"
+                "&lt;br/&gt;Settore: Generale&lt;br/&gt;Categoria interessata: L&amp;amp;#39;INTERO SETTORE&lt;br/&gt;Data fine: 01/02/2027</description></item>")
+        rss = f'<rss><channel><description>data: 30/11/2026</description>{item}</channel></rss>'
+        s = mit.parse_rss(rss)[0][0]
+        self.assertEqual(s["modality"], "4 ORE CON MODALITA' TERRITORIALI")
+        self.assertEqual(s["category"], "L'INTERO SETTORE")
+        self.assertEqual(m.norm("x"), "x")
+        from scioperi import render
+        self.assertEqual(render.e("MODALITA' <b> \"x\" & y"), "MODALITA' &lt;b&gt; &quot;x&quot; &amp; y")
+
     def test_broken_documents_raise(self):
         with self.assertRaises(ValueError):
             mit.parse_rss("<html>Service unavailable</html>")
@@ -151,6 +164,72 @@ class SiteTest(unittest.TestCase):
             self.assertIn("Un sito Sillapps", text, p)
             self.assertIn("Aggiornato il 30/11/2026 alle 12:00", text, p)
             self.assertNotIn(build.render.UPDATED, text, p)
+
+    def test_apostrophes_are_plain(self):
+        # Sources showed "MODALITA&#x27;" literally (sciopero-arriva, 8/12/2026).
+        files = list(self.out.rglob("*.html")) + list(self.out.rglob("*.ics")) + list(self.out.rglob("*.csv")) + list(self.out.rglob("*.xml"))
+        for p in files:
+            text = p.read_text(encoding="utf-8")
+            for bad in ("&#x27;", "&#39;", "&amp;#", "&amp;amp;"):
+                self.assertNotIn(bad, text, p)
+        arriva = (self.out / "sciopero-arriva" / "index.html").read_text()
+        self.assertIn("MODALITA' TERRITORIALI", arriva)
+        self.assertIn("dall'elenco del Ministero", arriva)
+
+    def test_history_sentences(self):
+        milano = (self.out / "sciopero-milano" / "index.html").read_text()
+        self.assertIn("Dal 27 settembre 2026 (inizio del nostro archivio) ", milano)
+        self.assertRegex(milano, r"\d+ scioperi locali o regionali hanno toccato Milano\.")
+        self.assertIn("Per tipo di trasporto: ", milano)
+        atm = (self.out / "sciopero-atm-milano" / "index.html").read_text()
+        self.assertRegex(atm, r"\d+ scioper[io] ha(nno)? riguardato il personale di ATM Milano\.")
+        self.assertIn("L'ultimo sciopero confermato è stato", atm)
+
+    def test_history_counts(self):
+        now = dt.datetime(2026, 12, 8, 12, tzinfo=ROME)
+        ctx = P.Ctx(records=[], today=now.date(), checked=now, list_date=now.date(), now=now)
+        recs = [rec(id="1", start="2026-10-05", end="2026-10-05", outcome="confermato"),
+                rec(id="2", start="2026-10-20", end="2026-10-20", outcome="confermato"),
+                rec(id="3", start="2026-11-10", end="2026-11-10", outcome="revocato", notes="REVOCATO"),
+                rec(id="4", start="2026-11-12", end="2026-11-12", sector="Generale", relevance="Regionale", province="Tutte",
+                    category="SCIOPERO GENERALE REGIONALE", outcome="confermato"),
+                rec(id="5", start="2026-12-20", end="2026-12-20"),                       # future: not counted
+                rec(id="6", start="2026-09-01", end="2026-09-01", outcome="confermato"),  # before the archive
+                rec(id="7", start="2026-10-07", end="2026-10-07", category="SCIOPERO VIRTUALE ATM", outcome="confermato")]
+        counted = P.counted(ctx, recs)
+        self.assertEqual([r["id"] for r in counted], ["1", "2", "3", "4"])
+        text = " ".join(P.history_sentences(ctx, counted, ("ha toccato Milano", "hanno toccato Milano")))
+        self.assertIn("Dal 27 settembre 2026 (inizio del nostro archivio) 4 scioperi hanno toccato Milano.", text)
+        self.assertIn("Di questi, 1 revocato prima della data: gli altri 3 sono rimasti in elenco fino al giorno previsto.", text)
+        self.assertIn("Il mese con più scioperi è stato ottobre 2026, con 2.", text)
+        self.assertEqual(P.sector_breakdown(counted), "3 di bus, metro e tram; 1 generale")
+        self.assertEqual(P.last_held(ctx, counted)["id"], "4")
+        # A year later the count covers the last 12 months only.
+        later = dt.datetime(2027, 11, 11, 12, tzinfo=ROME)
+        ctx2 = P.Ctx(records=[], today=later.date(), checked=later, list_date=later.date(), now=later)
+        self.assertTrue(P.history_opening(ctx2).startswith("Negli ultimi 12 mesi"))
+        self.assertEqual([r["id"] for r in P.counted(ctx2, recs)], ["4", "5"])
+
+    def test_guide_and_about(self):
+        guide = (self.out / "come-funziona-sciopero" / "index.html").read_text()
+        about = (self.out / "chi-siamo" / "index.html").read_text()
+        self.assertIn("almeno 10 giorni", guide)
+        self.assertIn("normattiva.it", guide)
+        self.assertIn("dal 17 dicembre al 7 gennaio", guide)
+        self.assertIn("cgsse.it", guide)
+        self.assertIn("contact@sillapps.com", about)
+        self.assertIn("https://sillapps.com/legal.html", about)
+        self.assertNotIn("Les Ulis", about)
+        self.assertNotIn("Causses", about)
+        home = (self.out / "index.html").read_text()
+        self.assertIn('href="/come-funziona-sciopero/"', home.split("<footer")[0])
+        for p, text in self.html.items():
+            footer = text.split('<footer class="foot">')[1]
+            self.assertIn('href="/chi-siamo/"', footer, p)
+            self.assertIn('href="/come-funziona-sciopero/"', footer, p)
+        sitemap = (self.out / "sitemap.xml").read_text()
+        self.assertIn("https://scioperi.sillapps.com/come-funziona-sciopero/", sitemap)
+        self.assertIn("https://scioperi.sillapps.com/chi-siamo/", sitemap)
 
     def test_app_link_on_every_content_page(self):
         for p, text in self.html.items():

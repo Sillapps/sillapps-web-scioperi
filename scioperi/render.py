@@ -37,8 +37,13 @@ DAY_ABBR = ["lun", "mar", "mer", "gio", "ven", "sab", "dom"]
 
 
 def e(s) -> str:
-    """Escaped text. Dashes of the source become plain hyphens (house style)."""
-    return html.escape(str(s).replace("\u2014", "-").replace("\u2013", "-"), quote=True)
+    """Escaped text for element content and double-quoted attributes. Dashes of
+    the source become plain hyphens (house style). The apostrophe stays as it
+    is: html.escape(quote=True) wrote it "&#x27;", which every tool that reads
+    the source as text (snippets, readers, copy of the source) shows literally,
+    as in "MODALITA&#x27;". Every attribute of the site uses double quotes."""
+    s = html.escape(str(s).replace("\u2014", "-").replace("\u2013", "-"), quote=False)
+    return s.replace('"', "&quot;")
 
 
 def ad_slot(name: str) -> str:
@@ -213,7 +218,7 @@ def layout(*, path: str, title: str, description: str, h1: str, body: str, crumb
 <footer class="foot"><div class="wrap">
 <p><strong>Sito indipendente, non ufficiale. Controlla sempre con l'azienda di trasporto.</strong></p>
 <p>Fonte: Ministero delle Infrastrutture e dei Trasporti (<a href="{MIT_LIST}">scioperi.mit.gov.it</a>), <a href="{LICENCE_URL}">licenza CC BY 3.0 IT</a> (<a href="{MIT_NOTES}">note legali del MIT</a>). Dati rielaborati da Sillapps. Aggiornato il {UPDATED}.</p>
-<p class="links"><a href="/note-legali/">Note legali</a><a href="/privacy/">Privacy</a>{cookie_button}<a href="/dati/">Dati aperti</a><a href="mailto:contact@sillapps.com">contact@sillapps.com</a><a href="https://sillapps.com/">Un sito Sillapps</a></p>
+<p class="links"><a href="/come-funziona-sciopero/">Come funziona uno sciopero</a><a href="/chi-siamo/">Chi siamo</a><a href="/dati/">Dati aperti</a><a href="/note-legali/">Note legali</a><a href="/privacy/">Privacy</a>{cookie_button}<a href="mailto:contact@sillapps.com">contact@sillapps.com</a><a href="https://sillapps.com/">Un sito Sillapps</a></p>
 </div></footer>
 <script>(function(){{try{{var p={{}};new Intl.DateTimeFormat("en-CA",{{timeZone:"Europe/Rome",year:"numeric",month:"2-digit",day:"2-digit"}}).formatToParts(new Date()).forEach(function(x){{p[x.type]=x.value}});if(p.year+"-"+p.month+"-"+p.day>document.querySelector("main").getAttribute("data-day"))document.getElementById("old").hidden=false}}catch(e){{}}}})();</script>
 </body>

@@ -43,7 +43,11 @@ Les seuils sont des constantes en tête de `scioperi/pages.py`.
 | Date | `/sciopero-4-dicembre-2026/` | une grève nationale d'un secteur voyageurs (quelle que soit son issue) ou au moins `DAY_MIN` = 3 grèves ce jour-là. Reste en ligne après la date comme archive. |
 | Mois | `/scioperi-dicembre-2026/` | au moins `MONTH_MIN` = 3 grèves, à partir d'octobre 2026 (premier mois complet de l'archive) |
 | Index | `/citta/`, `/aziende/`, `/archivio/` | toujours |
-| Autres | `/note-legali/`, `/privacy/`, `/dati/` (CSV de l'archive), `/404.html` | toujours |
+| Autres | `/come-funziona-sciopero/` (guide : préavis, fasce, franchigies, révocations, précettation, avec les textes officiels), `/chi-siamo/` (éditeur, source, fréquence, signaler une erreur), `/note-legali/`, `/privacy/`, `/dati/` (CSV de l'archive), `/404.html` | toujours |
+
+Pages ville et entreprise : la section « Storico » commence par quelques phrases calculées sur l'archive (`city_history`, `operator_history` dans `pages.py`) : nombre de grèves sur 12 mois glissants (ou depuis le 27/09/2026 tant que l'archive est plus courte), révoquées, mois le plus chargé, répartition par secteur ou par ville, dernière grève confirmée, grèves nationales ou générales de la même période.
+
+La page `/come-funziona-sciopero/` résume la loi 146/1990 et les règles de secteur de la Commission de garantie (TPL, Ferrovie dello Stato, aérien), lues le 08/12/2026 (`GUIDE_CHECKED` dans `static_pages.py`) ; les fasce des entreprises viennent de `fasce.py`. À relire avec les fasce, une fois par an.
 
 Calendriers `.ics` : `/calendario/<ville>.ics` (grèves locales et nationales) et `/calendario/<secteur>.ics`, pour chaque page ville et secteur.
 

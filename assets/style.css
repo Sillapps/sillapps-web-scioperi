@@ -92,6 +92,10 @@ table{border-collapse:collapse;width:100%;font-size:.88rem}
 th{text-align:left;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);border-bottom:2px solid var(--ink);padding:6px 8px 6px 0}
 td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
 td.num{white-space:nowrap;width:1%}
+tbody th{text-transform:none;letter-spacing:0;font-size:.88rem;font-weight:600;color:var(--ink);border-bottom:1px solid var(--line);vertical-align:top;padding:8px 8px 8px 0}
+.guide-list{padding-left:18px;margin:8px 0}
+.guide-list li{margin:6px 0}
+.guide-list span{color:var(--soft);font-size:.86rem}
 td small{color:var(--soft);font-size:.78rem}
 td .who{font-size:.8rem}
 tr.off td{color:var(--soft)}

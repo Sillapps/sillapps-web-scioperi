@@ -120,6 +120,104 @@ def archive_note() -> str:
             "quindi lo storico è quello registrato da questo sito.</p>")
 
 
+def history_start(ctx: Ctx) -> dt.date:
+    """First day of the "storico" counts: 12 months back, or the start of the
+    archive while it holds less than 12 months."""
+    return max(ctx.since, ARCHIVE_START)
+
+
+def history_opening(ctx: Ctx) -> str:
+    start = history_start(ctx)
+    if start == ARCHIVE_START:
+        return f"Dal {start.day} {m.MONTHS[start.month - 1]} {start.year} (inizio del nostro archivio)"
+    return "Negli ultimi 12 mesi"
+
+
+def counted(ctx: Ctx, recs) -> list[dict]:
+    """Strikes of the "storico": started between history_start and today,
+    neither virtual nor a general strike that leaves transport out."""
+    start = history_start(ctx)
+    return [r for r in recs if visible(r) and m.status(r) != "esclusi" and start <= m.d(r) <= ctx.today]
+
+
+def held(r: dict) -> bool:
+    return m.status(r) not in ("revocato", "differito", "tolto")
+
+
+def plural(n: int, one: str, many: str) -> str:
+    return one if n == 1 else many
+
+
+def history_sentences(ctx: Ctx, recs: list[dict], subject_verb: tuple[str, str]) -> list[str]:
+    """Plain sentences with the numbers of the "storico". recs: counted().
+    subject_verb: what the strikes did, singular and plural ("ha riguardato
+    ATM Milano", "hanno riguardato ATM Milano")."""
+    opening = history_opening(ctx)
+    n = len(recs)
+    if not n:
+        return [f"{opening} nessuno sciopero {subject_verb[0]}."]
+    out = [f"{opening} {count_label(n, 'sciopero', 'scioperi')} {plural(n, *subject_verb)}."]
+    off = {}
+    for r in recs:
+        st = m.status(r)
+        if st in ("revocato", "differito", "tolto"):
+            off[st] = off.get(st, 0) + 1
+    if off:
+        words = {"revocato": ("revocato", "revocati"), "differito": ("rinviato", "rinviati"), "tolto": ("tolto dall'elenco", "tolti dall'elenco")}
+        parts = [f"{k} {plural(k, *words[st])}" for st, k in sorted(off.items(), key=lambda kv: -kv[1])]
+        total = sum(off.values())
+        out.append(f"Di questi, {', '.join(parts[:-1]) + ' e ' + parts[-1] if len(parts) > 1 else parts[0]} prima della data"
+                   + (f": gli altri {n - total} sono rimasti in elenco fino al giorno previsto." if n - total > 1 else
+                      ": l'altro è rimasto in elenco fino al giorno previsto." if n - total == 1 else "."))
+    months = {}
+    for r in recs:
+        k = m.d(r).replace(day=1)
+        if held(r) and k >= FIRST_FULL_MONTH:
+            months[k] = months.get(k, 0) + 1
+    if len(months) >= 2:
+        top = max(months.values())
+        best = [k for k, v in months.items() if v == top]
+        if len(best) == 1 and top >= 2:
+            mo = best[0]
+            out.append(f"Il mese con più scioperi è stato {m.MONTHS[mo.month - 1]} {mo.year}, con {top}.")
+    return out
+
+
+def last_held(ctx: Ctx, recs: list[dict]) -> dict | None:
+    done = [r for r in recs if held(r) and m.d(r, "end") < ctx.today]
+    return max(done, key=lambda r: (r["end"], r["start"])) if done else None
+
+
+def last_sentence(ctx: Ctx, r: dict | None, what: str) -> str:
+    """HTML: "L'ultimo sciopero confermato è stato <what>, <date>." """
+    if not r:
+        return ""
+    day = m.long_date(m.d(r), year=True)
+    link = date_slug(m.d(r))
+    day_html = f'<a href="{link}">{e(day)}</a>' if link in ctx.pages else e(day)
+    return f"L'ultimo sciopero confermato è stato {e(what)}, {day_html}."
+
+
+def sector_breakdown(recs: list[dict]) -> str:
+    """ "6 di bus, metro e tram; 3 dei treni; 2 generali", by count."""
+    by = {}
+    for r in recs:
+        s = m.sector_of(r)
+        by[s.key] = by.get(s.key, 0) + 1
+    order = [s.key for s in m.SECTORS + [m.OTHER]]
+    items = sorted(by.items(), key=lambda kv: (-kv[1], order.index(kv[0])))
+    def noun(k: str, n: int) -> str:
+        if k == "generale":
+            return plural(n, "generale", "generali")
+        return (m.SECTOR_BY_KEY.get(k) or m.OTHER).noun or "di altri settori"
+    return "; ".join(f"{n} {noun(k, n)}" for k, n in items)
+
+
+def history_text(sentences: list[str], extra_html: str = "") -> str:
+    body = " ".join(e(s) for s in sentences)
+    return f'<p class="lead">{body}{" " + extra_html if extra_html else ""}</p>'
+
+
 # --- Classification helpers ----------------------------------------------------
 
 def city_own(r: dict, city: m.City) -> bool:
@@ -345,6 +443,9 @@ def home(ctx: Ctx, cities, sectors, operators, months) -> Page:
     body.append(links_block("Sciopero nella tua città", [(f"/sciopero-{c.slug}/", f"Sciopero {c.name}", city_next(ctx, c)) for c in cities]))
     body.append(links_block("Per tipo di trasporto", [(f"/{s.slug}/", s.title, "") for s in sectors]))
     body.append(links_block("Per mese", [(month_slug(mo), f"Scioperi {m.MONTHS[mo.month - 1]} {mo.year}", "") for mo in months]))
+    body.append(links_block("Da sapere", [
+        ("/come-funziona-sciopero/", "Come funziona uno sciopero", "preavviso, fasce di garanzia, franchigie, revoche"),
+        ("/chi-siamo/", "Chi siamo", "chi pubblica il sito, da dove vengono i dati")]))
     verdict = f"{count_label(n_today, 'sciopero', 'scioperi')} dei trasporti in elenco" if n_today else "nessuno sciopero dei trasporti in elenco"
     if ctx.unsure:
         verdict = "controlla l'elenco ufficiale del Ministero"
@@ -359,6 +460,27 @@ def home(ctx: Ctx, cities, sectors, operators, months) -> Page:
 
 
 # --- City --------------------------------------------------------------------------
+
+def city_history(ctx: Ctx, c: m.City, own: list[dict], nat: list[dict]) -> str:
+    """The numbers of the archive for one city, in a few sentences."""
+    recs = counted(ctx, own)
+    s = history_sentences(ctx, recs, (f"locale o regionale ha toccato {c.name}", f"locali o regionali hanno toccato {c.name}"))
+    if len(recs) >= 2:
+        s.insert(1, f"Per tipo di trasporto: {sector_breakdown(recs)}.")
+    nat_n = sum(1 for r in counted(ctx, nat) if held(r))
+    tail = ""
+    if nat_n:
+        tail = (f" Nello stesso periodo {plural(nat_n, 'c' + chr(39) + 'è stato', 'ci sono stati')} anche "
+                f"{count_label(nat_n, 'sciopero nazionale', 'scioperi nazionali')} dei trasporti, che {plural(nat_n, 'vale', 'valgono')} "
+                f"anche a {c.name} (revocati esclusi).")
+    last = last_held(ctx, recs)
+    detail = ""
+    if last:
+        label = m.label_of(last)
+        what = label[len("Sciopero "):].lower() if label.startswith("Sciopero ") else m.sector_of(last).noun
+        detail = f"quello {what} {m.where_phrase(last)}"
+    return history_text(s, (last_sentence(ctx, last, detail) + e(tail)).strip())
+
 
 def city_page(ctx: Ctx, c: m.City, cities) -> Page:
     today = ctx.today
@@ -397,7 +519,8 @@ def city_page(ctx: Ctx, c: m.City, cities) -> Page:
         lis = "".join(f'<li>{f"<a href={chr(34)}{p}{chr(34)}>{e(n)}</a>" if p else f"<b>{e(n)}</b>"} <span>{e(d)}</span></li>' for p, n, d in items)
         body.append(f'<section class="links"><h2>Aziende negli scioperi di {e(c.name)}</h2><ul class="linklist">{lis}</ul></section>')
     body.append(f"<h2>Storico a {e(c.name)}: ultimi 12 mesi</h2>")
-    body.append(months_chart(ctx, own, f"Scioperi locali e regionali a {c.name} per mese"))
+    body.append(city_history(ctx, c, own, nat))
+    body.append(months_chart(ctx, [r for r in own if m.status(r) != "esclusi"], f"Scioperi locali e regionali a {c.name} per mese"))
     body.append(history_table(hist, today) if hist else "<p>Nessuno sciopero passato registrato.</p>")
     body.append(archive_note())
     body.append(ad_slot("city-bottom"))
@@ -422,6 +545,33 @@ def city_page(ctx: Ctx, c: m.City, cities) -> Page:
 
 
 # --- Company -------------------------------------------------------------------
+
+def operator_history(ctx: Ctx, o: m.Operator, direct: list[dict], general: list[dict], region: str | None) -> str:
+    """The numbers of the archive for one company, in a few sentences."""
+    recs = counted(ctx, direct)
+    s = history_sentences(ctx, recs, (f"ha riguardato il personale di {o.name}", f"hanno riguardato il personale di {o.name}"))
+    if not o.city:
+        by_city = {}
+        for r in recs:
+            for cs in m.reach(r).cities:
+                by_city[cs] = by_city.get(cs, 0) + 1
+        if len(by_city) >= 2:
+            top = sorted(by_city.items(), key=lambda kv: (-kv[1], m.CITY_BY_SLUG[kv[0]].name))
+            if max(by_city.values()) == 1:
+                s.append("Città toccate: " + m._and([m.CITY_BY_SLUG[k].name for k, _ in top]) + ".")
+            else:
+                s.append("Le città più toccate: " + ", ".join(f"{m.CITY_BY_SLUG[k].name} ({v})" for k, v in top[:4]) + ".")
+    gen = counted(ctx, general)
+    if gen:
+        where = "in tutta Italia" + (f" o {m.in_region(region)}" if region else "")
+        sec = m.low(m.SECTOR_BY_KEY[o.sector].label)
+        g_off = sum(1 for r in gen if not held(r))
+        s.append(f"Nello stesso periodo {count_label(len(gen), 'sciopero generale', 'scioperi generali')} {where} "
+                 f"{plural(len(gen), 'indicava', 'indicavano')} anche il settore {sec}"
+                 + (f" ({g_off} poi {plural(g_off, 'revocato o tolto', 'revocati o tolti')} dall'elenco)." if g_off else "."))
+    last = last_held(ctx, recs)
+    return history_text(s, last_sentence(ctx, last, m.where_phrase(last)) if last else "")
+
 
 def operator_page(ctx: Ctx, o: m.Operator, operators) -> Page:
     today = ctx.today
@@ -450,7 +600,8 @@ def operator_page(ctx: Ctx, o: m.Operator, operators) -> Page:
                     "controlla l'avviso di sciopero sul sito dell'azienda.</p>")
     hist = past(ctx, direct)
     body.append(f"<h2>Storico degli scioperi {e(o.name)}</h2>")
-    body.append(months_chart(ctx, direct, f"Scioperi del personale {o.name} per mese"))
+    body.append(operator_history(ctx, o, direct, general, region))
+    body.append(months_chart(ctx, [r for r in direct if m.status(r) != "esclusi"], f"Scioperi del personale {o.name} per mese"))
     body.append(history_table(hist, today) if hist else "<p>Nessuno sciopero passato registrato.</p>")
     body.append(archive_note())
     body.append(ad_slot("operator-bottom"))

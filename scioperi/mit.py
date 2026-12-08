@@ -37,8 +37,21 @@ def norm(s: str) -> str:
     return "".join(c for c in s if c.isascii() and c.isalnum())
 
 
+def unescape_all(s: str) -> str:
+    """Plain text from MIT text that may carry HTML entities once or twice
+    ("MODALITA&amp;#x27;" in the feed's description, after the XML parser,
+    is still "MODALITA&#x27;"). Stops when nothing changes."""
+    s = s or ""
+    for _ in range(3):
+        u = html.unescape(s)
+        if u == s:
+            break
+        s = u
+    return s
+
+
 def squeeze(s: str) -> str:
-    return re.sub(r"\s+", " ", html.unescape(s or "")).strip()
+    return re.sub(r"\s+", " ", unescape_all(s)).strip()
 
 
 def parse_date(s: str | None) -> dt.date | None:
